@@ -74,7 +74,11 @@ describe Protocol::HPACK::Compressor do
 						compressor.write_string(plain)
 						expect(buffer.getbyte(0) & 0x80).to be == msb
 						
-						expect(decompressor.read_string).to be == plain
+						string = decompressor.read_string
+						
+						# Strings are decoded as binary, so compare the bytes:
+						expect(string.encoding).to be == Encoding::BINARY
+						expect(string).to be == plain.b
 					end
 				end
 			end

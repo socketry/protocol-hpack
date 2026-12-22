@@ -89,7 +89,9 @@ module Protocol
 			
 			# Decodes string value from provided buffer.
 			#
-			# @return [String] UTF-8 encoded string
+			# Header field names and values are sequences of octets, so they are returned as binary strings, like HTTP/1 header fields. Rack, for example, requires `env` values containing non-ASCII characters to be binary.
+			#
+			# @return [String] binary string
 			# @raise [CompressionError] when input is malformed
 			def read_string
 				huffman = (peek_byte & 0x80) == 0x80
@@ -104,7 +106,7 @@ module Protocol
 				
 				string = Huffman.decode(string) if huffman
 				
-				return string.force_encoding(Encoding::UTF_8)
+				return string.force_encoding(Encoding::BINARY)
 			end
 			
 			# Decodes header command from provided buffer.
