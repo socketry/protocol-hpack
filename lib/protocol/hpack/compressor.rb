@@ -36,9 +36,9 @@ module Protocol
 			static: STATIC,
 			shorter: SHORTER,
 			naive_huffman: NAIVE_HUFFMAN,
-			linear_huffman: NAIVE_HUFFMAN,
-			static_huffman: NAIVE_HUFFMAN,
-			shorter_huffman: NAIVE_HUFFMAN,
+			linear_huffman: LINEAR_HUFFMAN,
+			static_huffman: STATIC_HUFFMAN,
+			shorter_huffman: SHORTER_HUFFMAN,
 		}
 		
 		# Responsible for encoding header key-value pairs using HPACK algorithm.
