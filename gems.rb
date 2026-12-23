@@ -9,9 +9,11 @@ source "https://rubygems.org"
 gemspec
 
 group :maintenance, optional: true do
-	gem "bake-gem"
 	gem "bake-modernize"
+	gem "bake-gem-github", "~> 0.7.0"
 	gem "bake-releases"
+	
+	gem "agent-context"
 	
 	gem "rake", "~> 10.0"
 	
