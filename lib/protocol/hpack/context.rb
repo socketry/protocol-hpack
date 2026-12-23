@@ -95,7 +95,7 @@ module Protocol
 				["vary", ""],
 				["via", ""],
 				["www-authenticate", ""],
-			].each(&:freeze).freeze
+			].map{|name, value| [name.b.freeze, value.b.freeze].freeze}.freeze
 			
 			STATIC_EXACT_LOOKUP = {}
 			STATIC_NAME_LOOKUP = {}

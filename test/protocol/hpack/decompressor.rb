@@ -24,6 +24,44 @@ describe Protocol::HPACK::Decompressor do
 		end
 	end
 	
+	with "#decode" do
+		it "decodes names and values as binary strings" do
+			context = Protocol::HPACK::Context.new
+			buffer = String.new.b
+			fields = [
+				# A literal field with a non-ASCII value:
+				["x-test", "café"],
+				# A field from the static table:
+				[":method", "GET"],
+				["accept-encoding", "gzip, deflate"],
+			]
+			
+			Protocol::HPACK::Compressor.new(buffer, Protocol::HPACK::Context.new).encode(fields)
+			decoded = Protocol::HPACK::Decompressor.new(buffer, context).decode
+			
+			expect(decoded).to be == fields.map{|name, value| [name.b, value.b]}
+			decoded.each do |name, value|
+				expect(name.encoding).to be == Encoding::BINARY
+				expect(value.encoding).to be == Encoding::BINARY
+			end
+		end
+		
+		it "decodes entries from the dynamic table as binary strings" do
+			encoder = Protocol::HPACK::Context.new
+			decoder = Protocol::HPACK::Context.new
+			fields = [["x-test", "café"]]
+			
+			2.times do
+				buffer = String.new.b
+				Protocol::HPACK::Compressor.new(buffer, encoder).encode(fields)
+				name, value = Protocol::HPACK::Decompressor.new(buffer, decoder).decode.first
+				
+				expect([name, value]).to be == ["x-test".b, "café".b]
+				expect(value.encoding).to be == Encoding::BINARY
+			end
+		end
+	end
+	
 	with "#read_integer" do
 		let(:decompressor) {subject.new(buffer)}
 		
