@@ -15,6 +15,14 @@ require "protocol/hpack/decompressor"
 
 require "json"
 
+describe "Protocol::HPACK::MODES" do
+	Protocol::HPACK::MODES.each do |name, options|
+		it "uses the options for #{name}" do
+			expect(options).to be == Protocol::HPACK.const_get(name.upcase)
+		end
+	end
+end
+
 describe Protocol::HPACK::Compressor do
 	with "#write_integer" do
 		let(:buffer) {String.new.b}
