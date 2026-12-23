@@ -17,6 +17,9 @@ module Protocol
 			
 			MASK_SHIFT_4 = (~0x0 >> 4) << 4
 			
+			# The maximum number of continuation bytes in an integer, which is enough for any 32-bit value.
+			INTEGER_CONTINUATION_LIMIT = 5
+			
 			# Initialize the decompressor.
 			# @parameter buffer [String] The buffer to read encoded headers from.
 			# @parameter context [Context] The compression context, which holds the dynamic table.
@@ -71,6 +74,7 @@ module Protocol
 			#
 			# @param bits [Integer] number of available bits
 			# @return [Integer]
+			# @raise [CompressionError] when the integer has more than {INTEGER_CONTINUATION_LIMIT} continuation bytes
 			def read_integer(bits)
 				limit = 2**bits - 1
 				value = bits.zero? ? 0 : (read_byte & limit)
@@ -78,6 +82,11 @@ module Protocol
 				shift = 0
 				
 				while byte = read_byte
+					# Without a limit, the time taken is quadratic in the length of the integer:
+					if shift >= INTEGER_CONTINUATION_LIMIT * 7
+						raise CompressionError, "Integer is too long!"
+					end
+					
 					value += ((byte & 127) << shift)
 					shift += 7
 					
