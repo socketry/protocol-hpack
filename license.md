@@ -7,7 +7,7 @@ Copyright, 2016, by Kien Nguyen Trung.
 Copyright, 2016, by George Ulmer.  
 Copyright, 2018, by Tiago Cardoso.  
 Copyright, 2018, by Byron Formwalt.  
-Copyright, 2018-2024, by Samuel Williams.  
+Copyright, 2018-2026, by Samuel Williams.  
 Copyright, 2018, by Kenichi Nakamura.  
 Copyright, 2019, by Jingyi Chen.  
 Copyright, 2019, by Cyril Roelandt.  

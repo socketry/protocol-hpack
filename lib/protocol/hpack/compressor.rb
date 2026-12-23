@@ -7,7 +7,7 @@
 # Copyright, 2016, by George Ulmer.
 # Copyright, 2018, by Tiago Cardoso.
 # Copyright, 2018, by Byron Formwalt.
-# Copyright, 2018-2024, by Samuel Williams.
+# Copyright, 2018-2026, by Samuel Williams.
 # Copyright, 2018, by Kenichi Nakamura.
 # Copyright, 2019, by Jingyi Chen.
 # Copyright, 2020, by Justin Mazzocchi.
@@ -143,7 +143,7 @@ module Protocol
 					write_bytes(string.b)
 				end
 			end
-
+			
 			# Encodes header command with appropriate header representation.
 			#
 			# @param h [Hash] header command
@@ -169,11 +169,11 @@ module Protocol
 					
 					write_string(command[:value])
 				end
-
+				
 				# set header representation pattern on first byte
 				@buffer.setbyte(first, @buffer.getbyte(first) | representation[:pattern])
 			end
-
+			
 			# Encodes provided list of HTTP headers.
 			#
 			# @param headers [Array] +[[name, value], ...]+
