@@ -1,0 +1,14 @@
+# Automatically generated context index for Utopia::Project guides.
+# Do not edit then files in this directory directly, instead edit the guides and then run `bake utopia:project:agent:context:update`.
+---
+description: A compresssor and decompressor for HTTP/2's HPACK format.
+metadata:
+  bug_tracker_uri: https://github.com/socketry/protocol-hpack/issues
+  changelog_uri: https://github.com/socketry/protocol-hpack/blob/main/releases.md
+  documentation_uri: https://socketry.github.io/protocol-hpack/
+  source_code_uri: https://github.com/socketry/protocol-hpack.git
+files:
+- path: getting-started.md
+  title: Getting Started
+  description: This guide explains how to use the `protocol-hpack` gem to compress
+    and decompress HTTP/2 headers using HPACK.
