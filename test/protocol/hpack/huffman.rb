@@ -30,7 +30,7 @@ describe Protocol::HPACK::Huffman do
 				expect(subject.decode([encoded].pack("H*"))).to be == plain
 			end
 		end
-
+		
 		[
 			"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.8; rv:16.0) Gecko/20100101 Firefox/16.0",
 			"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",

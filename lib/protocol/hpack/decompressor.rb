@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Released under the MIT License.
-# Copyright, 2018-2024, by Samuel Williams.
+# Copyright, 2018-2026, by Samuel Williams.
 # Copyright, 2024, by Maruth Goyal.
 # Copyright, 2024, by Nathan Froyd.
 
@@ -16,7 +16,11 @@ module Protocol
 		class Decompressor
 			
 			MASK_SHIFT_4 = (~0x0 >> 4) << 4
-
+			
+			# Initialize the decompressor.
+			# @parameter buffer [String] The buffer to read encoded headers from.
+			# @parameter context [Context] The compression context, which holds the dynamic table.
+			# @parameter table_size_limit [Integer | Nil] The largest dynamic table size the remote peer can select, if specified.
 			def initialize(buffer, context = Context.new, table_size_limit: nil)
 				@buffer = buffer
 				@context = context
@@ -24,17 +28,20 @@ module Protocol
 				
 				@table_size_limit = table_size_limit
 			end
-
+			
 			attr :buffer
 			attr :context
 			attr :offset
 			
 			attr :table_size_limit
 			
+			# @returns [Boolean] Whether the entire buffer has been read.
 			def end?
 				@offset >= @buffer.bytesize
 			end
-
+			
+			# Read a single byte and advance the offset.
+			# @returns [Integer | Nil] The byte, or `nil` at the end of the buffer.
 			def read_byte
 				if byte = @buffer.getbyte(@offset)
 					@offset += 1
@@ -43,10 +50,15 @@ module Protocol
 				return byte
 			end
 			
+			# Read a single byte without advancing the offset.
+			# @returns [Integer | Nil] The byte, or `nil` at the end of the buffer.
 			def peek_byte
 				@buffer.getbyte(@offset)
 			end
-
+			
+			# Read the given number of bytes and advance the offset.
+			# @parameter length [Integer] The number of bytes to read.
+			# @returns [String | Nil] The bytes, which can be fewer than requested if the buffer is too short.
 			def read_bytes(length)
 				slice = @buffer.byteslice(@offset, length)
 				
@@ -54,7 +66,7 @@ module Protocol
 				
 				return slice
 			end
-
+			
 			# Decodes integer value from provided buffer.
 			#
 			# @param bits [Integer] number of available bits
@@ -74,7 +86,7 @@ module Protocol
 				
 				return value
 			end
-
+			
 			# Decodes string value from provided buffer.
 			#
 			# @return [String] UTF-8 encoded string
@@ -94,18 +106,18 @@ module Protocol
 				
 				return string.force_encoding(Encoding::UTF_8)
 			end
-
+			
 			# Decodes header command from provided buffer.
 			#
 			# @param buffer [Buffer]
 			# @return [Hash] command
 			def read_header
 				pattern = peek_byte
-
+				
 				header = {}
-
+				
 				type = nil
-
+				
 				# (pattern & MASK_SHIFT_4) clears bottom 4 bits,
 				# equivalent to (pattern >> 4) << 4. For the
 				# no-index and never-indexed type we only need to clear
@@ -132,7 +144,7 @@ module Protocol
 				#
 				# There's no else case as this list is exhaustive.
 				# (0..255).map { |x| (x & -16).to_s(16) }.uniq will show this
-
+				
 				case (pattern & MASK_SHIFT_4)
 				when 0x00
 					header[:type] = :no_index
@@ -158,9 +170,9 @@ module Protocol
 					header[:type] = :indexed
 					type = INDEXED_TYPE
 				end
-
+				
 				header_name = read_integer(type[:prefix])
-
+				
 				case header[:type]
 				when :indexed
 					raise CompressionError if header_name.zero?
@@ -181,10 +193,10 @@ module Protocol
 					
 					header[:value] = read_string
 				end
-
+				
 				return header
 			end
-
+			
 			# Decodes and processes header commands within provided buffer.
 			#
 			# @param buffer [Buffer]

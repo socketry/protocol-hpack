@@ -25,13 +25,13 @@ HPACK is a compression format designed specifically for HTTP/2 to reduce header 
 ### Compressing Headers
 
 ``` ruby
-require 'protocol/hpack'
+require "protocol/hpack"
 
 buffer = String.new.b
 compressor = Protocol::HPACK::Compressor.new(buffer)
 
-compressor.encode([['content-length', '5']])
-=> "\\\x015"
+compressor.encode([["content-length", "5"]])
+# => "\\\x015"
 ```
 
 ### Decompressing Headers
@@ -39,12 +39,12 @@ compressor.encode([['content-length', '5']])
 Reusing `buffer` from above:
 
 ``` ruby
-require 'protocol/hpack'
+require "protocol/hpack"
 
 # Buffer from above...
 buffer = "\\\x015"
 decompressor = Protocol::HPACK::Decompressor.new(buffer)
 
 decompressor.decode
-=> [["content-length", "5"]]
+# => [["content-length", "5"]]
 ```

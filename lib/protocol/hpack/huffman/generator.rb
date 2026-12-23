@@ -5,7 +5,7 @@
 # Copyright, 2015, by Tamir Duberstein.
 # Copyright, 2015, by Ilya Grigorik.
 # Copyright, 2016, by George Ulmer.
-# Copyright, 2018-2024, by Samuel Williams.
+# Copyright, 2018-2026, by Samuel Williams.
 # Copyright, 2024, by Nathan Froyd.
 
 require_relative "../huffman"
@@ -14,9 +14,11 @@ require "set"
 module Protocol
 	module HPACK
 		class Huffman
+			# Generates the state machine used to decode Huffman encoded strings.
 			module Generator
 				EOS = 256
 				
+				# A node in the Huffman tree, which is also a state of the decoder.
 				class Node
 					attr_accessor :next, :emit, :final, :depth
 					attr_accessor :transitions
@@ -24,6 +26,8 @@ module Protocol
 					
 					@@id = 0
 					
+					# Initialize the node.
+					# @parameter depth [Integer] The distance from the root of the tree, in bits.
 					def initialize(depth)
 						@next = [nil, nil]
 						@id = @@id
@@ -32,6 +36,10 @@ module Protocol
 						@depth = depth
 					end
 					
+					# Add a Huffman code to the tree, relative to this node.
+					# @parameter code [Integer] The Huffman code.
+					# @parameter len [Integer] The number of remaining bits in the code.
+					# @parameter chr [Integer] The symbol represented by the code.
 					def add(code, len, chr)
 						self.final = true if chr == EOS && @depth <= 7
 						if len.zero?
@@ -43,14 +51,20 @@ module Protocol
 						end
 					end
 					
+					# A transition to another state, after reading `BITS_AT_ONCE` bits.
 					class Transition
 						attr_accessor :emit, :node
+						# Initialize the transition.
+						# @parameter emit [String | Integer] The decoded bytes to emit, or `EOS` if the input is invalid.
+						# @parameter node [Node] The next state.
 						def initialize(emit, node)
 							@emit = emit
 							@node = node
 						end
 					end
 					
+					# Generate the Huffman tree from {Huffman::CODES}.
+					# @returns [Node] The root of the tree.
 					def self.generate_tree
 						@root = new(0)
 						Protocol::HPACK::Huffman::CODES.each_with_index do |c, chr|
@@ -61,6 +75,8 @@ module Protocol
 						@root
 					end
 					
+					# Generate the Huffman tree and the transitions between its nodes.
+					# @returns [Node] The root of the tree.
 					def self.generate_machine
 						generate_tree
 						
@@ -100,6 +116,8 @@ module Protocol
 					
 					MACHINE_PATH = File.expand_path("machine.rb", __dir__)
 					
+					# Generate the state machine and write it to a Ruby source file.
+					# @parameter output_path [String] The path of the file to write.
 					def self.generate_state_table(output_path = MACHINE_PATH)
 						generate_machine
 						state_id = {}
@@ -108,13 +126,13 @@ module Protocol
 						id_state[0] = @root
 						max_final = 0
 						id = 1
-						(@states - [@root]).sort_by {|s| s.final ? 0 : 1}.each do |s|
+						(@states - [@root]).sort_by{|s| s.final ? 0 : 1}.each do |s|
 							state_id[s] = id
 							id_state[id] = s
 							max_final = id if s.final
 							id += 1
 						end
-
+						
 						File.open(output_path, "w") do |file|
 							file.print <<~HEADER
 								# frozen_string_literal: true
@@ -151,7 +169,7 @@ module Protocol
 							end
 							
 							file.print <<~FOOTER
-											].each {|arr| arr.each {|subarr| subarr.each(&:freeze)}.freeze}.freeze
+											].each{|arr| arr.each{|subarr| subarr.each(&:freeze)}.freeze}.freeze
 										end
 									end
 								end
@@ -167,14 +185,14 @@ module Protocol
 					def self.decode(input)
 						emit = ""
 						n = root
-						nibbles = input.unpack("C*").flat_map {|b| [((b & 0xf0) >> 4), b & 0xf]}
+						nibbles = input.unpack("C*").flat_map{|b| [((b & 0xf0) >> 4), b & 0xf]}
 						until nibbles.empty?
 							nb = nibbles.shift
 							t = n.transitions[nb]
 							emit << t.emit
 							n = t.node
 						end
-						unless n.final && nibbles.all? {|x| x == 0xf}
+						unless n.final && nibbles.all?{|x| x == 0xf}
 							puts "len = #{emit.size} n.final = #{n.final} nibbles = #{nibbles}"
 						end
 						emit

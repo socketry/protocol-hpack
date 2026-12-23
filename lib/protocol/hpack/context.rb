@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Released under the MIT License.
-# Copyright, 2018-2024, by Samuel Williams.
+# Copyright, 2018-2026, by Samuel Williams.
 # Copyright, 2024, by Maruth Goyal.
 # Copyright, 2024, by Nathan Froyd.
 
@@ -96,20 +96,20 @@ module Protocol
 				["via", ""],
 				["www-authenticate", ""],
 			].each(&:freeze).freeze
-
+			
 			STATIC_EXACT_LOOKUP = {}
 			STATIC_NAME_LOOKUP = {}
-
+			
 			STATIC_TABLE.each_with_index do |(name, value), i|
 				exact_header_values = (STATIC_EXACT_LOOKUP[name] ||= [])
 				exact_header_values << [value, i]
 				STATIC_NAME_LOOKUP[name] = i if STATIC_NAME_LOOKUP[name].nil?
 			end
-
-			STATIC_EXACT_LOOKUP.each {|k, v| v.freeze}
+			
+			STATIC_EXACT_LOOKUP.each{|k, v| v.freeze}
 			STATIC_EXACT_LOOKUP.freeze
 			STATIC_NAME_LOOKUP.freeze
-
+			
 			# Initializes compression context with appropriate client/server defaults and maximum size of the dynamic table.
 			#
 			# @param table [Array] Table of header key-value pairs.
@@ -125,6 +125,8 @@ module Protocol
 				@table = (table&.dup) || []
 			end
 			
+			# Duplicate the dynamic table, so that changes to the copy don't affect the original.
+			# @parameter other [Context] The context being copied.
 			def initialize_copy(other)
 				super
 				
@@ -160,7 +162,7 @@ module Protocol
 				
 				return value
 			end
-
+			
 			# Header Block Processing
 			# - http://tools.ietf.org/html/draft-ietf-httpbis-header-compression-10#section-4.1
 			#
@@ -168,11 +170,11 @@ module Protocol
 			# @return [Array] +[name, value]+ header field that is added to the decoded header list
 			def decode(command)
 				emit = nil
-
+				
 				case command[:type]
 				when :change_table_size
 					self.table_size = command[:value]
-
+					
 				when :indexed
 					# Indexed Representation
 					# An _indexed representation_ entails the following actions:
@@ -180,40 +182,40 @@ module Protocol
 					# the static table or dynamic table is added to the decoded header
 					# list.
 					idx = command[:name]
-
+					
 					k, v = dereference(idx)
 					emit = [k, v]
-
+					
 				when :incremental, :no_index, :never_indexed
 					# A _literal representation_ that is _not added_ to the dynamic table
 					# entails the following action:
 					# o  The header field is added to the decoded header list.
-
+					
 					# A _literal representation_ that is _added_ to the dynamic table
 					# entails the following actions:
 					# o  The header field is added to the decoded header list.
 					# o  The header field is inserted at the beginning of the dynamic table.
-
+					
 					if command[:name].is_a? Integer
 						k, v = dereference(command[:name])
-
+						
 						command = command.dup
 						command[:index] ||= command[:name]
 						command[:value] ||= v
 						command[:name] = k
 					end
-
+					
 					emit = [command[:name], command[:value]]
-
+					
 					add_to_table(emit) if command[:type] == :incremental
-
+					
 				else
 					raise CompressionError, "Invalid type: #{command[:type]}"
 				end
-
+				
 				return emit
 			end
-
+			
 			# Plan header compression according to +@index+
 			#  :never   Do not use dynamic table or static table reference at all.
 			#  :static  Use static table only.
@@ -237,7 +239,7 @@ module Protocol
 				
 				return commands
 			end
-
+			
 			# Emits command for a header.
 			# Prefer static table over dynamic table.
 			# Prefer exact match over name-only match.
@@ -254,7 +256,7 @@ module Protocol
 			def add_command(name, value)
 				exact = nil
 				name_only = nil
-
+				
 				if @index == :all || @index == :static
 					if (values_and_indices = STATIC_EXACT_LOOKUP[name])
 						values_and_indices.each do |known_value, index|
@@ -268,12 +270,12 @@ module Protocol
 					else
 						needs_name_lookup = true
 					end
-
+					
 					if needs_name_lookup && (static_value = STATIC_NAME_LOOKUP[name])
 						name_only = static_value
 					end
 				end
-
+				
 				if @index == :all && !exact
 					@table.each_index do |i|
 						entry = @table[i]
@@ -287,7 +289,7 @@ module Protocol
 						end
 					end
 				end
-
+				
 				if exact
 					{name: exact, type: :indexed}
 				elsif name_only
@@ -296,7 +298,7 @@ module Protocol
 					{name: name, value: value, type: :incremental}
 				end
 			end
-
+			
 			# Alter dynamic table size.
 			#  When the size is reduced, some headers might be evicted.
 			def table_size= size
@@ -304,6 +306,9 @@ module Protocol
 				size_check(nil)
 			end
 			
+			# Change the dynamic table size, which might evict some headers.
+			# @parameter size [Integer] The new dynamic table size.
+			# @returns [Hash] The command which signals the change to the remote peer.
 			def change_table_size(size)
 				self.table_size = size
 				
@@ -314,11 +319,11 @@ module Protocol
 			# Returns current table size in octets
 			# @return [Integer]
 			def compute_current_table_size
-				@table.sum { |k, v| k.bytesize + v.bytesize + 32 }
+				@table.sum{|k, v| k.bytesize + v.bytesize + 32}
 			end
-
+			
 			private
-
+			
 			# Add a name-value pair to the dynamic table. Older entries might have been evicted so that the new entry fits in the dynamic table. The command and the component strings will be frozen.
 			#
 			# @param command [Array] +[name, value]+
@@ -331,11 +336,11 @@ module Protocol
 				@table.unshift(command)
 				@current_table_size += entry_size(command)
 			end
-
+			
 			def entry_size(e)
 				e[0].bytesize + e[1].bytesize + 32
 			end
-
+			
 			# To keep the dynamic table size lower than or equal to @table_size,
 			# remove one or more entries at the end of the dynamic table.
 			#
@@ -344,16 +349,16 @@ module Protocol
 			def size_check(command)
 				
 				@current_table_size ||= compute_current_table_size
-
+				
 				cmdsize = command.nil? ? 0 : command[0].bytesize + command[1].bytesize + 32
-
+				
 				while @current_table_size + cmdsize > @table_size
 					break if @table.empty?
-
+					
 					e = @table.pop
 					@current_table_size -= e[0].bytesize + e[1].bytesize + 32
 				end
-
+				
 				cmdsize <= @table_size
 			end
 		end

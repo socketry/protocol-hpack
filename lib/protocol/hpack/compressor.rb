@@ -7,7 +7,7 @@
 # Copyright, 2016, by George Ulmer.
 # Copyright, 2018, by Tiago Cardoso.
 # Copyright, 2018, by Byron Formwalt.
-# Copyright, 2018-2024, by Samuel Williams.
+# Copyright, 2018-2026, by Samuel Williams.
 # Copyright, 2018, by Kenichi Nakamura.
 # Copyright, 2019, by Jingyi Chen.
 # Copyright, 2020, by Justin Mazzocchi.
@@ -16,6 +16,7 @@
 require_relative "context"
 require_relative "huffman"
 
+# @namespace
 module Protocol
 	module HPACK
 		# Predefined options set for Compressor
@@ -42,6 +43,10 @@ module Protocol
 		
 		# Responsible for encoding header key-value pairs using HPACK algorithm.
 		class Compressor
+			# Initialize the compressor.
+			# @parameter buffer [String] The buffer to write encoded headers to.
+			# @parameter context [Context] The compression context, which holds the dynamic table.
+			# @parameter table_size_limit [Integer | Nil] The dynamic table size to use when encoding, if specified.
 			def initialize(buffer, context = Context.new, table_size_limit: nil)
 				@buffer = buffer
 				@context = context
@@ -55,6 +60,8 @@ module Protocol
 			attr :context
 			attr :offset
 			
+			# Append the given bytes to the buffer.
+			# @parameter bytes [String] The bytes to write.
 			def write_bytes(bytes)
 				@buffer << bytes
 			end
@@ -90,6 +97,7 @@ module Protocol
 				@buffer << value
 			end
 			
+			# @returns [Symbol] When to use Huffman encoding, one of `:always`, `:never` or `:shorter`.
 			def huffman
 				@context.huffman
 			end
@@ -135,7 +143,7 @@ module Protocol
 					write_bytes(string.b)
 				end
 			end
-
+			
 			# Encodes header command with appropriate header representation.
 			#
 			# @param h [Hash] header command
@@ -161,11 +169,11 @@ module Protocol
 					
 					write_string(command[:value])
 				end
-
+				
 				# set header representation pattern on first byte
 				@buffer.setbyte(first, @buffer.getbyte(first) | representation[:pattern])
 			end
-
+			
 			# Encodes provided list of HTTP headers.
 			#
 			# @param headers [Array] +[[name, value], ...]+

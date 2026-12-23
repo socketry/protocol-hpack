@@ -17,18 +17,18 @@ module Protocol
 		class Huffman
 			BITS_AT_ONCE = 4
 			EOS = 256
-
+			
 			# Encodes provided value via huffman encoding.
 			# Length is not encoded in this method.
 			#
 			# @param str [String]
 			# @return [String] binary string
 			def self.encode(str)
-				bitstring = str.each_byte.map {|chr| ENCODE_TABLE[chr]}.join
+				bitstring = str.each_byte.map{|chr| ENCODE_TABLE[chr]}.join
 				bitstring << "1" * ((8 - bitstring.size) % 8)
 				[bitstring].pack("B*")
 			end
-
+			
 			# Decodes provided Huffman coded string.
 			#
 			# @param buf [Buffer]
@@ -37,7 +37,7 @@ module Protocol
 			def self.decode(buffer)
 				emit = String.new.b
 				state = 0 # start state
-
+				
 				mask = (1 << BITS_AT_ONCE) - 1
 				buffer.each_byte do |c|
 					shift = BITS_AT_ONCE
@@ -63,7 +63,7 @@ module Protocol
 				end
 				emit.force_encoding(Encoding::BINARY)
 			end
-
+			
 			# Huffman table as specified in https://tools.ietf.org/html/rfc7541#appendix-B
 			CODES = [
 				[0x1ff8, 13],
@@ -325,7 +325,7 @@ module Protocol
 				[0x3fffffff, 30],
 			].each(&:freeze).freeze
 			
-			ENCODE_TABLE = CODES.map {|c, l| [c].pack("N").unpack1("B*")[-l..-1]}.each(&:freeze).freeze
+			ENCODE_TABLE = CODES.map{|c, l| [c].pack("N").unpack1("B*")[-l..-1]}.each(&:freeze).freeze
 		end
 	end
 end

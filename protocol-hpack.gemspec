@@ -10,17 +10,16 @@ Gem::Specification.new do |spec|
 	spec.authors = ["Samuel Williams", "Ilya Grigorik", "Tamir Duberstein", "Nathan Froyd", "Kaoru Maeda", "Tiago Cardoso", "Byron Formwalt", "Cyril Roelandt", "Daniel Morrison", "Felix Yan", "George Ulmer", "Jingyi Chen", "Justin Mazzocchi", "Kenichi Nakamura", "Kien Nguyen Trung", "Maruth Goyal", "Olle Jonsson"]
 	spec.license = "MIT"
 	
-	spec.cert_chain  = ["release.cert"]
-	spec.signing_key = File.expand_path("~/.gem/release.pem")
-	
-	spec.homepage = "https://github.com/socketry/http-hpack"
+	spec.homepage = "https://github.com/socketry/protocol-hpack"
 	
 	spec.metadata = {
+		"bug_tracker_uri" => "https://github.com/socketry/protocol-hpack/issues",
+		"changelog_uri" => "https://github.com/socketry/protocol-hpack/blob/main/releases.md",
 		"documentation_uri" => "https://socketry.github.io/protocol-hpack/",
-		"source_code_uri" => "https://github.com/socketry/http-hpack.git",
+		"source_code_uri" => "https://github.com/socketry/protocol-hpack.git",
 	}
 	
-	spec.files = Dir.glob(["{lib,tasks}/**/*", "*.md"], File::FNM_DOTMATCH, base: __dir__)
+	spec.files = Dir.glob(["lib/**/*", "*.md"], File::FNM_DOTMATCH, base: __dir__)
 	
-	spec.required_ruby_version = ">= 3.1"
+	spec.required_ruby_version = ">= 3.3"
 end
