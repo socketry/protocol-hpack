@@ -88,6 +88,22 @@ describe Protocol::HPACK::Decompressor do
 				expect(decompressor.read_integer(5)).to be == 1337
 			end
 		end
+		
+		it "can decode the largest 32-bit value" do
+			buffer << [31, 0xe0, 0xff, 0xff, 0xff, 0x0f].pack("C*")
+			expect(decompressor.read_integer(5)).to be == 0xffffffff
+		end
+		
+		it "fails if the integer is too long" do
+			buffer << [31, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00].pack("C*")
+			expect{decompressor.read_integer(5)}.to raise_exception(Protocol::HPACK::CompressionError, message: be =~ /Integer is too long/)
+		end
+		
+		it "stops reading an integer which is too long" do
+			buffer << ("\xff".b * 100_000)
+			expect{decompressor.decode}.to raise_exception(Protocol::HPACK::CompressionError, message: be =~ /Integer is too long/)
+			expect(decompressor.offset).to be < 10
+		end
 	end
 	
 	with "with trailing table size command" do
