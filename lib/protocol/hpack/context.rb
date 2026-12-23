@@ -125,6 +125,8 @@ module Protocol
 				@table = (table&.dup) || []
 			end
 			
+			# Duplicate the dynamic table, so that changes to the copy don't affect the original.
+			# @parameter other [Context] The context being copied.
 			def initialize_copy(other)
 				super
 				
@@ -304,6 +306,9 @@ module Protocol
 				size_check(nil)
 			end
 			
+			# Change the dynamic table size, which might evict some headers.
+			# @parameter size [Integer] The new dynamic table size.
+			# @returns [Hash] The command which signals the change to the remote peer.
 			def change_table_size(size)
 				self.table_size = size
 				

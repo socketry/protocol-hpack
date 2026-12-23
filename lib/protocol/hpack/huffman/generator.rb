@@ -14,9 +14,11 @@ require "set"
 module Protocol
 	module HPACK
 		class Huffman
+			# Generates the state machine used to decode Huffman encoded strings.
 			module Generator
 				EOS = 256
 				
+				# A node in the Huffman tree, which is also a state of the decoder.
 				class Node
 					attr_accessor :next, :emit, :final, :depth
 					attr_accessor :transitions
@@ -24,6 +26,8 @@ module Protocol
 					
 					@@id = 0
 					
+					# Initialize the node.
+					# @parameter depth [Integer] The distance from the root of the tree, in bits.
 					def initialize(depth)
 						@next = [nil, nil]
 						@id = @@id
@@ -32,6 +36,10 @@ module Protocol
 						@depth = depth
 					end
 					
+					# Add a Huffman code to the tree, relative to this node.
+					# @parameter code [Integer] The Huffman code.
+					# @parameter len [Integer] The number of remaining bits in the code.
+					# @parameter chr [Integer] The symbol represented by the code.
 					def add(code, len, chr)
 						self.final = true if chr == EOS && @depth <= 7
 						if len.zero?
@@ -43,14 +51,20 @@ module Protocol
 						end
 					end
 					
+					# A transition to another state, after reading `BITS_AT_ONCE` bits.
 					class Transition
 						attr_accessor :emit, :node
+						# Initialize the transition.
+						# @parameter emit [String | Integer] The decoded bytes to emit, or `EOS` if the input is invalid.
+						# @parameter node [Node] The next state.
 						def initialize(emit, node)
 							@emit = emit
 							@node = node
 						end
 					end
 					
+					# Generate the Huffman tree from {Huffman::CODES}.
+					# @returns [Node] The root of the tree.
 					def self.generate_tree
 						@root = new(0)
 						Protocol::HPACK::Huffman::CODES.each_with_index do |c, chr|
@@ -61,6 +75,8 @@ module Protocol
 						@root
 					end
 					
+					# Generate the Huffman tree and the transitions between its nodes.
+					# @returns [Node] The root of the tree.
 					def self.generate_machine
 						generate_tree
 						
@@ -100,6 +116,8 @@ module Protocol
 					
 					MACHINE_PATH = File.expand_path("machine.rb", __dir__)
 					
+					# Generate the state machine and write it to a Ruby source file.
+					# @parameter output_path [String] The path of the file to write.
 					def self.generate_state_table(output_path = MACHINE_PATH)
 						generate_machine
 						state_id = {}

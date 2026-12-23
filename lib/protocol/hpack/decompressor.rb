@@ -17,6 +17,10 @@ module Protocol
 			
 			MASK_SHIFT_4 = (~0x0 >> 4) << 4
 
+			# Initialize the decompressor.
+			# @parameter buffer [String] The buffer to read encoded headers from.
+			# @parameter context [Context] The compression context, which holds the dynamic table.
+			# @parameter table_size_limit [Integer | Nil] The largest dynamic table size the remote peer can select, if specified.
 			def initialize(buffer, context = Context.new, table_size_limit: nil)
 				@buffer = buffer
 				@context = context
@@ -31,10 +35,13 @@ module Protocol
 			
 			attr :table_size_limit
 			
+			# @returns [Boolean] Whether the entire buffer has been read.
 			def end?
 				@offset >= @buffer.bytesize
 			end
 
+			# Read a single byte and advance the offset.
+			# @returns [Integer | Nil] The byte, or `nil` at the end of the buffer.
 			def read_byte
 				if byte = @buffer.getbyte(@offset)
 					@offset += 1
@@ -43,10 +50,15 @@ module Protocol
 				return byte
 			end
 			
+			# Read a single byte without advancing the offset.
+			# @returns [Integer | Nil] The byte, or `nil` at the end of the buffer.
 			def peek_byte
 				@buffer.getbyte(@offset)
 			end
 
+			# Read the given number of bytes and advance the offset.
+			# @parameter length [Integer] The number of bytes to read.
+			# @returns [String | Nil] The bytes, which can be fewer than requested if the buffer is too short.
 			def read_bytes(length)
 				slice = @buffer.byteslice(@offset, length)
 				
