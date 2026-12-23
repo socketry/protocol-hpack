@@ -20,16 +20,21 @@ module Protocol
 			# The maximum number of continuation bytes in an integer, which is enough for any 32-bit value.
 			INTEGER_CONTINUATION_LIMIT = 5
 			
+			# The size added to the length of the name and value of each field, when computing the size of the header list (RFC 9113 Section 6.5.2).
+			FIELD_OVERHEAD = 32
+			
 			# Initialize the decompressor.
 			# @parameter buffer [String] The buffer to read encoded headers from.
 			# @parameter context [Context] The compression context, which holds the dynamic table.
 			# @parameter table_size_limit [Integer | Nil] The largest dynamic table size the remote peer can select, if specified.
-			def initialize(buffer, context = Context.new, table_size_limit: nil)
+			# @parameter list_size_limit [Integer | Nil] The largest decoded header list to accept, in bytes, including {FIELD_OVERHEAD} for each field, if specified.
+			def initialize(buffer, context = Context.new, table_size_limit: nil, list_size_limit: nil)
 				@buffer = buffer
 				@context = context
 				@offset = 0
 				
 				@table_size_limit = table_size_limit
+				@list_size_limit = list_size_limit
 			end
 			
 			attr :buffer
@@ -37,6 +42,9 @@ module Protocol
 			attr :offset
 			
 			attr :table_size_limit
+			
+			# @attribute [Integer | Nil] The largest decoded header list to accept, in bytes.
+			attr :list_size_limit
 			
 			# @returns [Boolean] Whether the entire buffer has been read.
 			def end?
@@ -212,11 +220,23 @@ module Protocol
 			#
 			# @param buffer [Buffer]
 			# @return [Array] +[[name, value], ...]+
+			# @raise [ListSizeError] when the decoded fields are larger than {list_size_limit}. The rest of the buffer isn't decoded, so the context can't be used to decode further headers.
 			def decode(list = [])
+				list_size = 0
+				
 				while !end?
 					command = read_header
 					
 					if pair = @context.decode(command)
+						if @list_size_limit
+							# A few bytes can refer to a large field in the dynamic table, so the size of the buffer doesn't limit the size of the list:
+							list_size += pair[0].bytesize + pair[1].bytesize + FIELD_OVERHEAD
+							
+							if list_size > @list_size_limit
+								raise ListSizeError, "Header list size exceeds limit #{@list_size_limit}!"
+							end
+						end
+						
 						list << pair
 					end
 				end
