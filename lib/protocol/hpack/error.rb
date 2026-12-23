@@ -13,6 +13,10 @@ module Protocol
 		class CompressionError < Error
 		end
 		
+		# Raised when the size of the decoded header list exceeds the limit.
+		class ListSizeError < Error
+		end
+		
 		# An error which occurs during decompression. Malformed input currently raises {CompressionError} instead.
 		class DecompressionError < Error
 		end

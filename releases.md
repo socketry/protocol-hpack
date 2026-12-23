@@ -1,5 +1,9 @@
 # Releases
 
+## Unreleased
+
+  - Add the `list_size_limit:` option to `Protocol::HPACK::Decompressor`, which limits the size of the decoded header list. Exceeding it raises `Protocol::HPACK::ListSizeError`. A small header block can otherwise be decoded to a very large list, by referring to the same large field many times.
+
 ## v1.6.0
 
   - Limit the length of integers when decoding. A longer integer raises `Protocol::HPACK::CompressionError`. Previously there was no limit, so a small number of requests could use a large amount of CPU time.

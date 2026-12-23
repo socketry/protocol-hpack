@@ -24,6 +24,46 @@ describe Protocol::HPACK::Decompressor do
 		end
 	end
 	
+	with "limited list size" do
+		let(:headers) {[["name", "value"]] * 3}
+		# The size of each field is the length of the name and value, plus 32:
+		let(:list_size) {3 * (4 + 5 + 32)}
+		
+		it "accepts a list which is exactly the limit" do
+			compressor.encode(headers)
+			decompressor = subject.new(buffer, list_size_limit: list_size)
+			
+			expect(decompressor.list_size_limit).to be == list_size
+			expect(decompressor.decode).to be == headers
+		end
+		
+		it "rejects a list which is larger than the limit" do
+			compressor.encode(headers)
+			decompressor = subject.new(buffer, list_size_limit: list_size - 1)
+			
+			expect{decompressor.decode}.to raise_exception(Protocol::HPACK::ListSizeError, message: be =~ /exceeds limit 122/)
+		end
+		
+		it "stops decoding a small buffer which refers to a large field many times" do
+			compressor.encode([["name", "x" * 4000]] * 10_000)
+			expect(buffer.bytesize).to be < 20_000
+			
+			list = []
+			decompressor = subject.new(buffer, list_size_limit: 32 * 1024)
+			
+			expect{decompressor.decode(list)}.to raise_exception(Protocol::HPACK::ListSizeError)
+			expect(list.size).to be == 8
+			expect(decompressor).not.to be(:end?)
+		end
+		
+		it "limits the number of empty fields" do
+			compressor.encode([["", ""]] * 1025)
+			decompressor = subject.new(buffer, list_size_limit: 32 * 1024)
+			
+			expect{decompressor.decode}.to raise_exception(Protocol::HPACK::ListSizeError)
+		end
+	end
+	
 	with "#decode" do
 		it "decodes names and values as binary strings" do
 			context = Protocol::HPACK::Context.new
